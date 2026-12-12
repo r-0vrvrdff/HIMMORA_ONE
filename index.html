@@ -3,61 +3,332 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Мое Mini App</title>
-    <!-- Подключаем скрипт Telegram -->
+    <title>HIMMORA | Тарифы</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <style>
+        :root {
+            --bg-color: #0a0a0c;
+            --text-color: #f4f4f5;
+            --hint-color: #71717a;
+            --accent-color: #c5a880; /* Золото */
+            --accent-glow: rgba(197, 168, 128, 0.3);
+            --secondary-bg: #18181b;
+            --border-color: #27272a;
+            --premium-bg: linear-gradient(135deg, #1f1f24 0%, #0a0a0c 100%);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Roboto', sans-serif; }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--tg-theme-bg-color, #ffffff);
-            color: var(--tg-theme-text-color, #000000);
-            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding-bottom: 80px;
+        }
+
+        /* --- ШАПКА --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            position: sticky; top: 0; z-index: 10;
+            background: rgba(10, 10, 12, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .logo { font-size: 20px; font-weight: 800; letter-spacing: 2px; }
+        .logo span { color: var(--accent-color); }
+        .profile-btn {
+            display: flex; align-items: center; gap: 8px;
+            background: var(--secondary-bg); padding: 6px 12px;
+            border-radius: 8px; border: 1px solid var(--border-color); font-size: 14px;
+        }
+
+        /* --- ПЕРЕКЛЮЧАТЕЛЬ --- */
+        .switcher-container {
             padding: 20px;
             display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
+            gap: 10px;
+        }
+        .switch-btn {
+            flex: 1;
+            padding: 12px;
+            background: var(--secondary-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--hint-color);
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.3s;
             text-align: center;
         }
-        h1 { font-size: 24px; }
-        button {
-            background-color: var(--tg-theme-button-color, #2481cc);
-            color: var(--tg-theme-button-text-color, #ffffff);
-            border: none;
-            padding: 12px 24px;
-            border-radius: 8px;
-            font-size: 16px;
-            cursor: pointer;
-            margin-top: 20px;
+        .switch-btn.active {
+            background: rgba(197, 168, 128, 0.1);
+            border-color: var(--accent-color);
+            color: var(--accent-color);
         }
+
+        /* --- КАРТОЧКИ ТОВАРОВ --- */
+        .products-container { padding: 0 20px; display: flex; flex-direction: column; gap: 15px; }
+        
+        .product-card {
+            background: var(--secondary-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .product-card:active { transform: scale(0.98); }
+
+        .product-info h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+        .product-info p { font-size: 12px; color: var(--hint-color); }
+        .product-price {
+            font-size: 18px; font-weight: 800; color: var(--text-color);
+            background: rgba(255,255,255,0.05); padding: 8px 16px; border-radius: 10px;
+        }
+
+        /* --- СУПЕР-КАРТОЧКА (НАВСЕГДА) --- */
+        .product-card-premium {
+            background: var(--premium-bg);
+            border: 2px solid var(--accent-color);
+            box-shadow: 0 0 20px var(--accent-glow);
+            position: relative;
+        }
+        .product-card-premium::before {
+            content: 'МАКСИМУМ';
+            position: absolute; top: 0; right: 0;
+            background: var(--accent-color); color: #000;
+            font-size: 10px; font-weight: 900; padding: 4px 10px;
+            border-bottom-left-radius: 10px;
+            letter-spacing: 1px;
+        }
+        .product-card-premium h3 { color: var(--accent-color); font-size: 17px; }
+        .product-card-premium .product-price { color: var(--accent-color); background: rgba(197, 168, 128, 0.1); }
+        
+        /* Анимация пульсации для премиум */
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 15px var(--accent-glow); }
+            50% { box-shadow: 0 0 30px rgba(197, 168, 128, 0.6); }
+            100% { box-shadow: 0 0 15px var(--accent-glow); }
+        }
+        .product-card-premium { animation: pulse-glow 2s infinite; }
+
+        /* Скрытие/показ секций */
+        .category-section { display: none; }
+        .category-section.active { display: flex; flex-direction: column; gap: 15px; }
+
+        /* --- МОДАЛЬНОЕ ОКНО ОПЛАТЫ --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: var(--secondary-bg); padding: 25px;
+            border-radius: 20px; width: 90%; max-width: 350px;
+            border: 1px solid var(--border-color); text-align: center;
+        }
+        .modal-content h2 { font-size: 18px; margin-bottom: 10px; color: var(--accent-color); }
+        .modal-content p { font-size: 14px; color: var(--hint-color); margin-bottom: 20px; }
+        
+        .modal-pay-btn {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(255,255,255,0.05); border: 1px solid var(--border-color);
+            padding: 12px 15px; border-radius: 10px; margin-bottom: 10px;
+            color: var(--text-color); font-size: 14px; font-weight: 500;
+            cursor: pointer;
+        }
+        .modal-pay-btn i { font-size: 20px; }
+        
+        .modal-close {
+            background: transparent; border: none; color: var(--hint-color);
+            margin-top: 10px; font-size: 14px; cursor: pointer;
+        }
+
     </style>
 </head>
 <body>
-    <h1 id="greeting">Привет!</h1>
-    <p id="user-info">Загрузка данных...</p>
-    <button id="main-btn">Нажми меня</button>
+
+    <header>
+        <div class="logo">HIMMORA<span>.</span></div>
+        <div class="profile-btn">
+            <i class="ph ph-user"></i>
+            <span id="user-name">Профиль</span>
+        </div>
+    </header>
+
+    <!-- ПЕРЕКЛЮЧАТЕЛЬ -->
+    <div class="switcher-container">
+        <button class="switch-btn active" onclick="switchCategory('spoofer', this)">СМЕНА СЕРИЙНИКА</button>
+        <button class="switch-btn" onclick="switchCategory('cheats', this)">СУПЕРСИЛЫ</button>
+    </div>
+
+    <!-- ТОВАРЫ -->
+    <div class="products-container">
+        
+        <!-- КАТЕГОРИЯ: СМЕНА СЕРИЙНИКА -->
+        <div id="category-spoofer" class="category-section active">
+            <div class="product-card" onclick="openPayment('HIMMORA СМЕНА СЕРИЙНИКА', '10 ДНЕЙ', 200)">
+                <div class="product-info">
+                    <h3>HIMMORA СМЕНА СЕРИЙНИКА</h3>
+                    <p>Доступ 10 дней</p>
+                </div>
+                <div class="product-price">200 ₽</div>
+            </div>
+            <div class="product-card" onclick="openPayment('HIMMORA СМЕНА СЕРИЙНИКА', '1 МЕСЯЦ', 400)">
+                <div class="product-info">
+                    <h3>HIMMORA СМЕНА СЕРИЙНИКА</h3>
+                    <p>Доступ 1 месяц</p>
+                </div>
+                <div class="product-price">400 ₽</div>
+            </div>
+            <div class="product-card" onclick="openPayment('HIMMORA СМЕНА СЕРИЙНИКА', '6 МЕСЯЦЕВ', 1500)">
+                <div class="product-info">
+                    <h3>HIMMORA СМЕНА СЕРИЙНИКА</h3>
+                    <p>Доступ 6 месяцев</p>
+                </div>
+                <div class="product-price">1 500 ₽</div>
+            </div>
+            <!-- ЯРКАЯ КАРТОЧКА -->
+            <div class="product-card product-card-premium" onclick="openPayment('HIMMORA СМЕНА СЕРИЙНИКА', 'НАВСЕГДА', 2000)">
+                <div class="product-info">
+                    <h3>HIMMORA СМЕНА СЕРИЙНИКА</h3>
+                    <p>Доступ НАВСЕГДА</p>
+                </div>
+                <div class="product-price">2 000 ₽</div>
+            </div>
+        </div>
+
+        <!-- КАТЕГОРИЯ: СУПЕРСИЛЫ -->
+        <div id="category-cheats" class="category-section">
+            <div class="product-card" onclick="openPayment('HIMMORA СУПЕРСИЛЫ', '1 МЕСЯЦ', 400)">
+                <div class="product-info">
+                    <h3>HIMMORA СУПЕРСИЛЫ</h3>
+                    <p>Доступ 1 месяц</p>
+                </div>
+                <div class="product-price">400 ₽</div>
+            </div>
+            <div class="product-card" onclick="openPayment('HIMMORA СУПЕРСИЛЫ', '3 МЕСЯЦА', 1100)">
+                <div class="product-info">
+                    <h3>HIMMORA СУПЕРСИЛЫ</h3>
+                    <p>Доступ 3 месяца</p>
+                </div>
+                <div class="product-price">1 100 ₽</div>
+            </div>
+            <div class="product-card" onclick="openPayment('HIMMORA СУПЕРСИЛЫ', '6 МЕСЯЦЕВ', 2000)">
+                <div class="product-info">
+                    <h3>HIMMORA СУПЕРСИЛЫ</h3>
+                    <p>Доступ 6 месяцев</p>
+                </div>
+                <div class="product-price">2 000 ₽</div>
+            </div>
+            <!-- ЯРКАЯ КАРТОЧКА -->
+            <div class="product-card product-card-premium" onclick="openPayment('HIMMORA СУПЕРСИЛЫ PREMIUM', 'НАВСЕГДА', 5000)">
+                <div class="product-info">
+                    <h3>HIMMORA СУПЕРСИЛЫ</h3>
+                    <p>Скрытые скрипты, поддержка 24/7</p>
+                </div>
+                <div class="product-price">5 000 ₽</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ОПЛАТЫ -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal-content">
+            <h2 id="modal-product-name">Оплата</h2>
+            <p id="modal-product-desc">Выберите способ оплаты</p>
+            
+            <div class="modal-pay-btn" onclick="payAction('СБП')">
+                <i class="ph ph-qr-code" style="color: #22c55e;"></i> СБП (РФ)
+            </div>
+            <div class="modal-pay-btn" onclick="payAction('Крипта')">
+                <i class="ph ph-currency-btc" style="color: #f59e0b;"></i> Криптовалюта (USDT, TON)
+            </div>
+            <div class="modal-pay-btn" onclick="payAction('Звезды')">
+                <i class="ph ph-star" style="color: #2ea6ff;"></i> Telegram Stars
+            </div>
+            <div class="modal-pay-btn" onclick="payAction('Карта')">
+                <i class="ph ph-credit-card" style="color: #ef4444;"></i> Банковская карта
+            </div>
+
+            <button class="modal-close" onclick="closePayment()">Отмена</button>
+        </div>
+    </div>
 
     <script>
-        // Инициализируем Telegram Web App
         const tg = window.Telegram.WebApp;
-        tg.expand(); // Разворачиваем на весь экран
+        tg.expand();
 
-        // Получаем данные пользователя
+        // Приветствие
         const user = tg.initDataUnsafe?.user;
-        if (user) {
-            document.getElementById('greeting').innerText = `Привет, ${user.first_name}!`;
-            document.getElementById('user-info').innerText = `Твой ID: ${user.id} | Username: @${user.username || 'нет'}`;
-        } else {
-            document.getElementById('user-info').innerText = "Открой меня через Telegram!";
+        if (user) { document.getElementById('user-name').innerText = user.first_name; }
+
+        // Переключение категорий
+        function switchCategory(category, btn) {
+            document.querySelectorAll('.switch-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            document.querySelectorAll('.category-section').forEach(c => c.classList.remove('active'));
+            document.getElementById('category-' + category).classList.add('active');
         }
 
-        // Обработка кнопки
-        document.getElementById('main-btn').addEventListener('click', () => {
-            tg.showAlert("Ты нажал на кнопку! Круто!");
-            // Отправляем данные обратно в бота (если открыто через кнопку)
-            tg.sendData(JSON.stringify({ action: "button_clicked", timestamp: Date.now() }));
-        });
+        // Переменные для хранения выбранного товара
+        let selectedProduct = { name: '', term: '', price: 0 };
+
+        // Открытие окна оплаты
+        function openPayment(name, term, price) {
+            selectedProduct = { name, term, price };
+            
+            // Меняем текст в окне
+            document.getElementById('modal-product-name').innerText = `${name} | ${term}`;
+            document.getElementById('modal-product-desc').innerText = `К оплате: ${price} ₽`;
+            
+            // Показываем окно
+            document.getElementById('paymentModal').classList.add('active');
+            
+            // Вибрация (если поддерживается)
+            tg.HapticFeedback.impactOccurred('medium');
+        }
+
+        // Закрытие окна
+        function closePayment() {
+            document.getElementById('paymentModal').classList.remove('active');
+        }
+
+        // Обработка нажатия на способ оплаты
+        function payAction(method) {
+            let requisites = "";
+            
+            if (method === 'СБП') {
+                requisites = "Номер телефона: 79121468968\nАЛЬФА-БАНК: Арсений З.";
+            } else if (method === 'Крипта') {
+                requisites = "USDT (TRC20): TK43oCcgKW4N3iMg7WbjrYKozDtrBLDypi";
+            } else if (method === 'Звезды') {
+                requisites = "Оплата Звездами по юзу @himmoraoneceo, комиссия на вас, Принимаем NFT-Подарки!";
+            } else if (method === 'Карта') {
+                requisites = "Перевод на карту: 2200 0000 0000 0000\n(Сбер/Т-Банк)";
+            }
+
+            // ВАЖНО: тут я исправил ошибку в твоем коде (\АЛЬФА на \nАЛЬФА)
+            const message = `Товар: ${selectedProduct.name} (${selectedProduct.term})\nСумма: ${selectedProduct.price} ₽\n\nСпособ: ${method}\n${requisites}\n\nПосле оплаты отправьте чек @himmoraoneceo`;
+
+            tg.showPopup({
+                title: 'Реквизиты для оплаты',
+                message: message,
+                buttons: [{ type: 'default', text: 'Понятно' }]
+            });
+            
+            closePayment();
+        }
     </script>
 </body>
 </html>
